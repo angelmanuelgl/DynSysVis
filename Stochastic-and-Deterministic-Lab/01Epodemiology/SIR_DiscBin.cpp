@@ -27,7 +27,7 @@
 using SIRB = dsv::mod::SIR_Binomial_Model<>;   // Type = int por defecto
 using Inst = dsv::mod::Instance<SIRB>;
 
-static constexpr int NUM_SIM = 10;
+static constexpr int NUM_SIM = 30;
 static constexpr int N_TOTAL = 1000;
 static constexpr int S0 = 990;
 static constexpr int I0 = 10;

@@ -40,7 +40,7 @@
  *  -- faseD: orbitas periodicas cerradas. Si el integrador es Euler,
  *    la orbita espirala artificialmente. Por eso usamos RK4.
  *  -- faseS: 5 trayectorias Monte Carlo. Algunas pueden extinguirse.
- *  -- tDet/tSto: oscilaciones presas (cian) y depredadores (naranja).
+ *  -- tDet/tSto: oscilaciones presas  y depredadores .
  *  -- cmpP/cmpD: presas y depredadores de ambos modelos superpuestos.
  *    La divergencia entre la curva Det y la media SDE es el efecto del ruido.
  */
@@ -56,9 +56,28 @@
 
 
 // =============================================================================
+//  PALETA LOCAL -- solo colores (grafito, esmeralda apagado, ambar tostado)
+//  Definida en este archivo para no tocar la paleta global de la libreria.
+// =============================================================================
+namespace Tema {
+    const sf::Color fondoDown (17, 20, 24);     // fondo base
+    const sf::Color fondoUp   (27, 32, 39);     // superficie
+    const sf::Color texto     (230, 233, 238);  // texto principal
+    const sf::Color textoSec  (154, 163, 175);  // texto secundario
+    const sf::Color acento    (62, 155, 122);   // esmeralda apagado
+    const sf::Color acentoL   (124, 192, 164);  // acento claro
+    const sf::Color presa     (88, 170, 160);   // teal apagado: presas
+    const sf::Color presaL    (150, 205, 196);  // teal claro
+    const sf::Color depred    (196, 140, 70);   // ambar tostado: depredadores
+    const sf::Color alerta    (196, 88, 88);    // alerta sobria
+    const sf::Color neutro    (124, 132, 144);  // gris medio
+}
+
+
+// =============================================================================
 //  CONSTANTES
 // =============================================================================
-static constexpr int   NUM_STO  = 5;    // trayectorias Monte Carlo estocasticas
+static constexpr int   NUM_STO  = 15;    // trayectorias Monte Carlo estocasticas
 
 // Condiciones iniciales -- fuera del equilibrio para orbitas visibles
 // x1* = gamma/delta = 4.0,  x2* = alpha/beta = 2.75
@@ -137,19 +156,21 @@ int main() {
 
     // =========================================================================
     //  PALETA
-    //  Presas      --> cian   (agua, abundancia)
-    //  Depredadores--> naranja (alerta, escasez)
+    //  Presas      --> teal   (agua, abundancia)
+    //  Depredadores--> ambar  (alerta, escasez)
     //  Det         --> colores solidos (certeza)
-    //  Sto MC      --> degradado Oceano (incertidumbre)
+    //  Sto MC      --> degradado teal -> gris (incertidumbre)
     // =========================================================================
-    const sf::Color colPresa  = dsv::Color::cian;
-    const sf::Color colDepred = dsv::Color::naranja;
-    const sf::Color colDetP   = dsv::Color::cian;
-    const sf::Color colDetD   = dsv::Color::naranja;
+    const sf::Color colPresa  = Tema::presa;
+    const sf::Color colDepred = Tema::depred;
+    const sf::Color colDetP   = Tema::presa;
+    const sf::Color colDetD   = Tema::depred;
 
     std::vector<sf::Color> paletaSto(NUM_STO);
     for (int i = 0; i < NUM_STO; ++i)
-        paletaSto[i] = dsv::Color::Oceano(i, NUM_STO);
+        paletaSto[i] = dsv::Color::interpolarColores(
+            Tema::presaL, Tema::neutro,
+            static_cast<float>(i) / (NUM_STO - 1));
 
 
     // =========================================================================
@@ -170,7 +191,7 @@ int main() {
         "cP cP cP cP cD cD cD cD",
     };
     dsv::Tablero tablero(window, miLayout,
-                         sf::Color(10, 14, 10), sf::Color(5, 7, 5));
+                         Tema::fondoUp, Tema::fondoDown);
 
 
     // =========================================================================
@@ -218,7 +239,7 @@ int main() {
     // =========================================================================
     dsv::Vista<dsv::GraficaTiempo> tDet =
         tablero.add<dsv::GraficaTiempo>(
-            "Tiempo DETERMINISTICO -- Presas (cian) y Depredadores (naranja)",
+            "Tiempo DETERMINISTICO -- Presas  y Depredadores ",
             colPresa, "tD");
 
     tDet->agregarSerie("Presas Det",      colDetP);
@@ -255,7 +276,7 @@ int main() {
     // =========================================================================
     dsv::Vista<dsv::GraficaTiempo> cmpP =
         tablero.add<dsv::GraficaTiempo>(
-            "Comparativa PRESAS: Det (cian solido) vs Sto MC (difuminado)",
+            "Comparativa PRESAS: Det  vs Sto MC )",
             colPresa, "cP");
 
     cmpP.objeto.configurarVentanaTiempo(120.0f);
@@ -272,7 +293,7 @@ int main() {
 
     dsv::Vista<dsv::GraficaTiempo> cmpD =
         tablero.add<dsv::GraficaTiempo>(
-            "Comparativa DEPREDADORES: Det (naranja solido) vs Sto MC",
+            "Comparativa DEPREDADORES: Det  vs Sto MC",
             colDepred, "cD");
 
     cmpD.objeto.configurarVentanaTiempo(120.0f);
@@ -285,7 +306,7 @@ int main() {
     }
 
     // Degradado naturaleza oscura
-    tablero.setPanelDegradado(sf::Color(10, 14, 10), sf::Color(5, 7, 5));
+    tablero.setPanelDegradado(Tema::fondoUp, Tema::fondoDown);
 
 
     // =========================================================================
@@ -296,9 +317,9 @@ int main() {
         window, "Eco",
         dsv::HandleOrientacion::Vertical,
         dsv::DespliegueDir::Der,
-        dsv::Color::verde
+        Tema::acento
     );
-    PanelEco.setDegradado(sf::Color(8, 28, 12, 245), sf::Color(4, 14, 6, 245));
+    PanelEco.setDegradado(sf::Color(24, 34, 30, 245), sf::Color(16, 22, 20, 245));
     PanelEco.positionAbsoluta(dsv::Ubicacion::ArribaIzq);
 
     dsv::MenuFlotante* menuEco = PanelEco.crearContenido<dsv::MenuFlotante>(6.f, 14.f);
@@ -359,7 +380,7 @@ int main() {
 
     dsv::CampoControl& pe_res = menuEco->agregarFila();
     pe_res.agregar<dsv::CampoBoton>("Reset [R]",
-        [&]{ resetTodo(); }, dsv::Color::verde);
+        [&]{ resetTodo(); }, Tema::acento);
 
 
     // =========================================================================
@@ -369,10 +390,10 @@ int main() {
         window, "Ruido",
         dsv::HandleOrientacion::Vertical,
         dsv::DespliegueDir::Izq,
-        dsv::Color::naranja
+        Tema::depred
     );
-    PanelRuido.setDegradado(sf::Color(35, 18, 5, 245), sf::Color(18, 9, 3, 245));
-    PanelRuido.positionAbsoluta(dsv::Ubicacion::CentroDer);
+    PanelRuido.setDegradado(sf::Color(36, 30, 24, 245), sf::Color(22, 18, 15, 245));
+    PanelRuido.positionAbsoluta(dsv::Ubicacion::ArribaDer);
 
     dsv::MenuFlotante* menuRuido = PanelRuido.crearContenido<dsv::MenuFlotante>(6.f, 14.f);
 
@@ -398,14 +419,14 @@ int main() {
     pr_calm.agregar<dsv::CampoBoton>("Sin Ruido (verificar)", [&]{
         modeloSto.sigma1 = 0.0f;
         modeloSto.sigma2 = 0.0f;
-    }, dsv::Color::verde, dsv::Color::blanco, 150.f);
+    }, Tema::acento, Tema::texto, 150.f);
 
     // Escenario: ruido moderado (fluctuaciones visibles, no extincion rapida)
     dsv::CampoControl& pr_mod = menuRuido->agregarFila();
     pr_mod.agregar<dsv::CampoBoton>("Ruido Moderado", [&]{
         modeloSto.sigma1 = 0.10f;
         modeloSto.sigma2 = 0.10f;
-    }, dsv::Color::naranja, dsv::Color::blanco, 150.f);
+    }, Tema::depred, Tema::texto, 150.f);
 
 
     // Escenario: ruido severo (alta probabilidad de extincion)
@@ -413,7 +434,7 @@ int main() {
     pr_sev.agregar<dsv::CampoBoton>("Ruido Severo", [&]{
         modeloSto.sigma1 = 0.50f;
         modeloSto.sigma2 = 0.40f;
-    }, dsv::Color::rojo, dsv::Color::blanco, 150.f);
+    }, Tema::alerta, Tema::texto, 150.f);
 
 
     // Escenario: crisis de depredadores (solo ruido en presas)
@@ -421,7 +442,7 @@ int main() {
     pr_crP.agregar<dsv::CampoBoton>("Crisis Presas", [&]{
         modeloSto.sigma1 = 0.60f;
         modeloSto.sigma2 = 0.05f;
-    }, colPresa, dsv::Color::blanco, 150.f);
+    }, colPresa, Tema::texto, 150.f);
 
 
     // Escenario: crisis de depredadores
@@ -429,7 +450,7 @@ int main() {
     pr_crD.agregar<dsv::CampoBoton>("Crisis Depredadores", [&]{
         modeloSto.sigma1 = 0.05f;
         modeloSto.sigma2 = 0.60f;
-    }, colDepred, dsv::Color::blanco, 150.f);
+    }, colDepred, Tema::texto, 150.f);
 
 
     // Valores actuales de sigma en vivo
@@ -450,7 +471,7 @@ int main() {
     float fps    = 0.0f;
     float tiempo = 0.0f;
 
-    const sf::Color colorMENU = dsv::Color::celeste;
+    const sf::Color colorMENU = Tema::textoSec;
 
     dsv::PanelFlotante PanelTiempo(
         window, "Menu Tiempo",
@@ -458,7 +479,7 @@ int main() {
         dsv::DespliegueDir::Abajo,
         colorMENU
     );
-    PanelTiempo.setDegradado(sf::Color(8, 20, 30, 230), sf::Color(4, 10, 16, 230));
+    PanelTiempo.setDegradado(sf::Color(27, 32, 39, 230), sf::Color(17, 20, 24, 230));
     PanelTiempo.positionAbsoluta(dsv::Ubicacion::ArribaCentro);
 
     dsv::MenuFlotante* menuTiempo = PanelTiempo.crearContenido<dsv::MenuFlotante>(6.f, 12.f);

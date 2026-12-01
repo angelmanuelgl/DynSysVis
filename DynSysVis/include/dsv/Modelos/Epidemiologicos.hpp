@@ -124,6 +124,61 @@ struct SEIR_Model {
         out[R] =  gamma   * x[I];
     }
 };
+/*
+ * dS = -beta*S*I/N dt  - sigma*S*I/N dW
+ * dI =  beta*S*I/N dt  - gamma*I dt  + sigma*S*I/N dW
+ * dR =  gamma*I dt
+ *
+ * El ruido es multiplicativo en la tasa de infeccion:
+ *   - suma cero entre S e I, asi N = S + I + R se conserva
+ *   - cuando I = 0 el ruido se anula: el brote termina de forma irreversible
+ */
+
+struct StochasticSIR_Model {
+
+    static constexpr size_t dim       = 3;  // S, I, R
+    static constexpr size_t noise_dim = 1;  // un proceso de Wiener: ruido de transmision
+
+    float beta  = 0.3f;   // tasa de transmision
+    float gamma = 0.05f;  // tasa de recuperacion
+    float sigma = 0.10f;  // intensidad del ruido en la transmision
+
+    enum { S, I, R };
+
+    // Parte determinista (modelo SIR clasico)
+    void drift(const std::array<float, dim>& x,
+               float /*t*/,
+               std::array<float, dim>& out) const
+    {
+        const float s = std::max(0.0f, x[S]);
+        const float i = std::max(0.0f, x[I]);
+        const float r = std::max(0.0f, x[R]);
+        const float N = s + i + r;
+
+        const float infeccion = (N > 0.0f) ? beta * s * i / N : 0.0f;
+
+        out[S] = -infeccion;
+        out[I] =  infeccion - gamma * i;
+        out[R] =  gamma * i;
+    }
+
+    // Termino estocastico: un solo Wiener, suma cero entre S e I
+    void diffusion(const std::array<float, dim>& x,
+                   float /*t*/,
+                   std::array<float, dim>& out) const
+    {
+        const float s = std::max(0.0f, x[S]);
+        const float i = std::max(0.0f, x[I]);
+        const float r = std::max(0.0f, x[R]);
+        const float N = s + i + r;
+
+        const float ruido = (N > 0.0f) ? sigma * s * i / N : 0.0f;
+
+        out[S] = -ruido;
+        out[I] =  ruido;
+        out[R] =  0.0f;
+    }
+};
 
 
 // ──────────────────────────────────────────────────────────────────────────────
